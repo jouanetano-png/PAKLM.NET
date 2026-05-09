@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PalmNet - Pilotage Business</title>
+    <style>
+        :root { --bg: #1a3a3a; --gold: #ffeb3b; --white: #ffffff; --danger: #ff5252; --success: #4caf50; --pro: #00bcd4; --card-bg: rgba(255,255,255,0.08); }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--white); margin: 0; padding-bottom: 80px; }
+        
+        /* PIN SCREEN */
+        #pinScreen { position: fixed; inset: 0; background: var(--bg); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .pin-grid { display: grid; grid-template-columns: repeat(3, 70px); gap: 15px; margin-top: 20px; }
+        .pin-btn { width: 70px; height: 70px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: var(--card-bg); color: white; font-size: 20px; cursor: pointer; }
+
+        .container { width: 95%; max-width: 500px; margin: auto; display: none; padding-top: 10px; }
+        .view { display: none; }
+        .view.active { display: block; }
+        
+        .caisse-selector { display: flex; background: var(--card-bg); border-radius: 15px; margin: 15px 0; padding: 5px; border: 1px solid rgba(255,255,255,0.2); }
+        .c-btn { flex: 1; padding: 12px; border: none; background: none; color: white; cursor: pointer; border-radius: 12px; font-weight: bold; font-size: 12px; transition: 0.3s; }
+        .c-btn.active { background: white; color: var(--bg); }
+
+        .header-box { background: linear-gradient(145deg, #234d4d, #1a3a3a); padding: 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); text-align: center; margin-bottom: 15px; }
+        .balance-main { font-size: 32px; font-weight: 900; color: var(--gold); display: block; margin: 5px 0; }
+        .sub-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; font-size: 11px; }
+
+        .time-filters { display: flex; justify-content: center; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+        .t-btn { padding: 6px 15px; border-radius: 20px; border: 1px solid white; background: none; color: white; font-size: 10px; cursor: pointer; }
+        .t-btn.active { background: var(--gold); border-color: var(--gold); color: var(--bg); font-weight: bold; }
+        
+        .custom-date-box { background: rgba(0,0,0,0.3); padding: 10px; border-radius: 10px; margin-bottom: 15px; display: none; text-align: center; }
+        .custom-date-box input { width: auto; padding: 5px; font-size: 12px; margin: 0 5px; }
+
+        .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin: 15px 0 8px 5px; display: flex; justify-content: space-between; align-items: center; }
+        .data-card { background: var(--card-bg); border-radius: 15px; padding: 15px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.05); }
+        
+        .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; }
+        .tag { font-size: 9px; padding: 3px 7px; border-radius: 4px; margin-right: 8px; font-weight: bold; }
+        .tag-dep { background: var(--danger); color: white; }
+        .tag-ver { background: var(--pro); color: white; }
+        .tag-sav { background: #ff9800; color: white; }
+        .tag-alert { background: var(--danger); animation: blink 1s infinite; }
+
+        @keyframes blink { 50% { opacity: 0.5; } }
+
+        .input-group { display: flex; flex-direction: column; gap: 12px; }
+        select, input, textarea { background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2); padding: 15px; border-radius: 12px; color: white; font-size: 15px; width: 100%; box-sizing: border-box; outline: none; }
+        textarea { height: 100px; font-family: monospace; resize: none; }
+        .btn-action { background: var(--gold); color: var(--bg); padding: 18px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
+
+        .nav { position: fixed; bottom: 0; width: 100%; max-width: 500px; left: 50%; transform: translateX(-50%); background: #0e2222; display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid rgba(255,255,255,0.2); z-index: 999; }
+        .nav-item { opacity: 0.5; font-size: 10px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .nav-item.active { opacity: 1; color: var(--gold); }
+        .nav-item span { font-size: 22px; display: block; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+
+<div id="pinScreen">
+    <div style="letter-spacing: 3px; font-size: 12px;">SÉCURITÉ PALMNET</div>
+    <div id="pinDots" style="margin: 20px 0; display: flex; gap: 10px;">
+        <div style="width:12px;height:12px;border:1px solid white;border-radius:50%"></div>
+        <div style="width:12px;height:12px;border:1px solid white;border-radius:50%"></div>
+        <div style="width:12px;height:12px;border:1px solid white;border-radius:50%"></div>
+        <div style="width:12px;height:12px;border:1px solid white;border-radius:50%"></div>
+    </div>
+    <div class="pin-grid">
+        <button class="pin-btn" onclick="tapPin('1')">1</button><button class="pin-btn" onclick="tapPin('2')">2</button><button class="pin-btn" onclick="tapPin('3')">3</button>
+        <button class="pin-btn" onclick="tapPin('4')">4</button><button class="pin-btn" onclick="tapPin('5')">5</button><button class="pin-btn" onclick="tapPin('6')">6</button>
+        <button class="pin-btn" onclick="tapPin('7')">7</button><button class="pin-btn" onclick="tapPin('8')">8</button><button class="pin-btn" onclick="tapPin('9')">9</button>
+        <button class="pin-btn" style="border:none; color:var(--danger)" onclick="clearPin()">CLR</button>
+        <button class="pin-btn" onclick="tapPin('0')">0</button>
+        <button class="pin-btn" style="border:none; color:var(--gold)" onclick="checkPin()">OK</button>
+    </div>
+</div>
+
+<div class="container" id="app">
+    <div class="caisse-selector">
+        <button class="c-btn active" id="btnGerant" onclick="switchCaisse('GERANT')">CAISSE GÉRANT</button>
+        <button class="c-btn" id="btnProprio" onclick="switchCaisse('PROPRIO')">MA TRÉSORERIE</button>
+    </div>
+
+    <div class="header-box">
+        <small id="labelSolde" style="text-transform: uppercase; opacity: 0.8;">Solde Global Caisse</small>
+        <span class="balance-main" id="mainSolde">... F</span>
+        <div class="sub-stats">
+            <div>AUJOURD'HUI: <b id="soldeJour">0 F</b></div>
+            <div>OBJECTIF: <b id="perfMois">0%</b></div>
+        </div>
+    </div>
+
+    <!-- VUE BILAN -->
+    <div id="view-home" class="view active">
+        <div class="time-filters">
+            <button class="t-btn active" onclick="setTime('jour', this)">JOUR</button>
+            <button class="t-btn" onclick="setTime('semaine', this)">SEMAINE</button>
+            <button class="t-btn" onclick="setTime('mois', this)">MOIS</button>
+            <button class="t-btn" onclick="toggleCustomDate()">📅 PERSO</button>
+        </div>
+
+        <div id="customDateBox" class="custom-date-box">
+            <input type="date" id="dateStart"> au <input type="date" id="dateEnd">
+            <button onclick="applyCustomDate()" style="background:var(--gold); border:none; padding:5px 10px; border-radius:5px; font-size:10px; font-weight:bold;">FILTRER</button>
+        </div>
+
+        <div class="section-title"><span>Performance</span> <span id="topVenteLabel"></span></div>
+        <div class="data-card">
+            <div class="hist-item"><span id="lblIn">Entrées</span> <b id="statVentes">0 F</b></div>
+            <div class="hist-item"><span id="lblOut">Sorties</span> <b id="statDepenses" style="color:var(--danger)">0 F</b></div>
+            <div class="hist-item" style="border:none; padding-top:10px; margin-top:5px; border-top:1px solid rgba(255,255,255,0.1)">
+                <span>RÉSULTAT FLUX</span> <b id="statNet" style="color:var(--success)">0 F</b>
+            </div>
+        </div>
+
+        <div class="section-title">Derniers mouvements</div>
+        <div class="data-card" id="histFlux"></div>
+    </div>
+
+    <!-- VUE AJOUT (STOCK CODES) -->
+    <div id="view-add" class="view">
+        <div class="section-title">ÉTAT DU STOCK ACTUEL</div>
+        <div class="data-card" id="stockStatus">
+            <div style="text-align:center; padding:10px; opacity:0.5;">Analyse du stock...</div>
+        </div>
+
+        <div class="section-title">AJOUTER DES CODES</div>
+        <div class="data-card">
+            <div class="input-group">
+                <label style="font-size: 11px; opacity: 0.7;">Choisir le Forfait</label>
+                <select id="forfaitAdd">
+                    <option value="100">100 F (2H)</option>
+                    <option value="300">300 F (Journée)</option>
+                    <option value="700">700 F (1 semaine)</option>
+                    <option value="1300">1300 F (2 semaine)</option>
+                    <option value="2000">2000 F (Mois)</option>
+                </select>
+                <label style="font-size: 11px; opacity: 0.7;">Liste des codes (1 par ligne)</label>
+                <textarea id="codesList" placeholder="Collez vos codes ici..."></textarea>
+                <button class="btn-action" id="btnSaveStock" onclick="ajouterCodes()">ENREGISTRER AU STOCK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VUE SAISIE (FLUX) -->
+    <div id="view-money" class="view">
+        <div class="section-title">Enregistrer sur : <span id="caisseLabelForm" style="color:var(--gold)">GÉRANT</span></div>
+        <div class="data-card">
+            <div class="input-group">
+                <label style="font-size: 11px; opacity: 0.7;">Nature</label>
+                <select id="typeS"></select>
+                <label style="font-size: 11px; opacity: 0.7;">Montant (F)</label>
+                <input type="number" id="montantS" placeholder="Ex: 5000" inputmode="numeric">
+                <label style="font-size: 11px; opacity: 0.7;">Détails</label>
+                <input type="text" id="motifS" placeholder="Motif...">
+                <button class="btn-action" id="btnSave" onclick="sauvegarderFlux()">VALIDER L'OPÉRATION</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<nav class="nav" id="mainNav" style="display:none">
+    <div class="nav-item active" onclick="showV('home', this)"><span>📊</span>BILAN</div>
+    <div class="nav-item" onclick="showV('add', this)"><span>➕</span>AJOUT</div>
+    <div class="nav-item" onclick="showV('money', this)"><span>💸</span>SAISIR</div>
+</nav>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw-69d4e_1SuWxl_7NQW0jqnbIPm7bKT55xRA7lTeqVnYQ5CAIGVzKJS_HhvrwPSgVsFQ/exec";
+    let currentCaisse = "GERANT", currentTime = "jour", valPin = "";
+
+    function tapPin(n) { if(valPin.length < 4) valPin += n; updatePinDots(); if(valPin.length === 4) checkPin(); }
+    function clearPin() { valPin = ""; updatePinDots(); }
+    function updatePinDots() { 
+        const dots = document.getElementById('pinDots').children; 
+        for(let i=0; i<4; i++) dots[i].style.background = i < valPin.length ? 'var(--gold)' : 'none'; 
+    }
+    function checkPin() { 
+        if(valPin === "1234") { 
+            document.getElementById('pinScreen').style.display = 'none'; 
+            document.getElementById('app').style.display='block'; 
+            document.getElementById('mainNav').style.display='flex'; 
+            refresh(); 
+        } else { alert("PIN Incorrect"); clearPin(); } 
+    }
+
+    function showV(id, el) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('view-'+id).classList.add('active');
+        el.classList.add('active');
+        if(id === 'add') chargerStock();
+    }
+
+    async function refresh() {
+        let url = `${SCRIPT_URL}?action=getBilanMaster&caisse=${currentCaisse}&time=${currentTime}`;
+        try {
+            const r = await fetch(url);
+            const d = await r.json();
+            document.getElementById('mainSolde').innerText = d.soldeGlobal.toLocaleString() + " F";
+            document.getElementById('soldeJour').innerText = d.soldeJour.toLocaleString() + " F";
+            document.getElementById('perfMois').innerText = d.performance + "%";
+            document.getElementById('statVentes').innerText = d.stats.ventes.toLocaleString() + " F";
+            document.getElementById('statDepenses').innerText = d.stats.depenses.toLocaleString() + " F";
+            document.getElementById('statNet').innerText = (d.stats.ventes - d.stats.depenses).toLocaleString() + " F";
+            renderFlux(d.historique || []);
+        } catch(e) { console.error("Erreur refresh"); }
+    }
+
+    function renderFlux(list) {
+        const cont = document.getElementById('histFlux');
+        if(!list.length) { cont.innerHTML = '<div style="text-align:center; opacity:0.5; padding:10px;">Aucun mouvement</div>'; return; }
+        cont.innerHTML = list.map(f => `
+            <div class="hist-item">
+                <span><span class="tag ${f.type.includes('DEPENSE') ? 'tag-dep' : 'tag-ver'}">${f.type.split('_')[0]}</span><br>${f.motif}</span>
+                <b>${f.montant.toLocaleString()} F</b>
+            </div>
+        `).join('');
+    }
+
+    // --- LOGIQUE STOCK ---
+    async function ajouterCodes() {
+        const forfait = document.getElementById('forfaitAdd').value;
+        const codesRaw = document.getElementById('codesList').value.trim();
+        if(!codesRaw) return alert("Veuillez coller des codes.");
+        
+        const codes = codesRaw.split('\n').map(c => c.trim()).filter(c => c !== "");
+        const btn = document.getElementById('btnSaveStock');
+        btn.disabled = true; btn.innerText = "ENREGISTREMENT...";
+
+        try {
+            const r = await fetch(`${SCRIPT_URL}?action=addStock&forfait=${forfait}&codes=${encodeURIComponent(codes.join(','))}`);
+            const res = await r.json();
+            if(res.status === "success") {
+                alert(codes.length + " codes ajoutés !");
+                document.getElementById('codesList').value = "";
+                chargerStock();
+            }
+        } catch(e) { alert("Erreur réseau"); }
+        finally { btn.disabled = false; btn.innerText = "ENREGISTRER AU STOCK"; }
+    }
+
+    async function chargerStock() {
+        const cont = document.getElementById('stockStatus');
+        try {
+            const r = await fetch(`${SCRIPT_URL}?action=getStock`);
+            const stock = await r.json(); // Format attendu: [{forfait:100, qty:50}, ...]
+            cont.innerHTML = stock.map(s => `
+                <div class="hist-item">
+                    <span>Ticket <b>${s.forfait} F</b></span>
+                    <span>
+                        ${s.qty <= 10 ? '<span class="tag tag-alert">STOCK BAS</span>' : ''}
+                        <b style="font-size:16px">${s.qty}</b> codes
+                    </span>
+                </div>
+            `).join('');
+        } catch(e) { cont.innerHTML = "Impossible de charger le stock."; }
+    }
+
+    // --- LOGIQUE SAISIE ---
+    function updateFormOptions() {
+        const select = document.getElementById('typeS');
+        select.innerHTML = currentCaisse === 'GERANT' 
+            ? `<option value="DEPENSE_GERANT">🛒 Dépense Boutique</option><option value="VERSEMENT_PATRON">💰 Versement au Patron</option>`
+            : `<option value="INVEST_BUSINESS">🏗️ Investissement PalmNet</option><option value="PERSO">👤 Retrait Personnel</option>`;
+    }
+
+    async function sauvegarderFlux() {
+        const m = document.getElementById('montantS').value;
+        const mo = document.getElementById('motifS').value;
+        const ty = document.getElementById('typeS').value;
+        if(!m || !mo) return alert("Remplir montant et motif.");
+        const btn = document.getElementById('btnSave');
+        btn.disabled = true; btn.innerText = "ENVOI...";
+        try {
+            await fetch(`${SCRIPT_URL}?action=addFlux&type=${ty}&montant=${m}&motif=${encodeURIComponent(mo)}&caisse=${currentCaisse}`);
+            alert("Enregistré !");
+            document.getElementById('montantS').value = "";
+            document.getElementById('motifS').value = "";
+            showV('home', document.querySelector('.nav-item'));
+            refresh();
+        } catch(e) { alert("Erreur"); }
+        finally { btn.disabled = false; btn.innerText = "VALIDER L'OPÉRATION"; }
+    }
+
+    function switchCaisse(t) { currentCaisse = t; refresh(); updateFormOptions(); 
+        document.getElementById('btnGerant').classList.toggle('active', t==='GERANT');
+        document.getElementById('btnProprio').classList.toggle('active', t==='PROPRIO');
+    }
+
+    updateFormOptions();
+</script>
+</body>
+</html>

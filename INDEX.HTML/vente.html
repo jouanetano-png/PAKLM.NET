@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PalmNet - Vente & SAV</title>
+    <style>
+        :root { 
+            --dark-green: #1b4332; 
+            --forest-green: #2d6a4f; 
+            --gold: #ffeb3b; 
+            --white: #ffffff;
+            --danger: #ff4d4d;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark-green); color: var(--white); margin: 0; padding: 15px; padding-top: 50px; }
+        
+        .header-caisse { 
+            display: flex; justify-content: space-between; align-items: center; 
+            max-width: 500px; margin: 0 auto 15px auto;
+        }
+        .solde-box { 
+            background: var(--gold); color: var(--dark-green); 
+            padding: 5px 15px; border-radius: 50px; font-weight: bold; font-size: 14px;
+        }
+
+        .card { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 20px; max-width: 500px; margin: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; }
+        
+        h2 { text-align: center; font-size: 24px; margin-bottom: 20px; letter-spacing: 1px; }
+        .btn-back { position: absolute; top: 20px; left: 15px; color: white; text-decoration: none; font-size: 18px; opacity: 0.7; }
+
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 20px; border-radius: 12px; border: 2px solid transparent; 
+            background: var(--white); color: #000; font-size: 16px; font-weight: bold; box-sizing: border-box;
+        }
+
+        .grid-forfaits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .btn-forfait { 
+            background: var(--forest-green); border: 2px solid rgba(255,255,255,0.2); border-radius: 15px;
+            padding: 15px; text-align: center; cursor: pointer; transition: 0.3s; display: flex; flex-direction: column;
+        }
+        
+        .btn-forfait.selected { 
+            background: var(--white); color: var(--dark-green); border-color: var(--gold);
+            transform: translateY(-5px);
+        }
+        .btn-forfait .price { font-size: 20px; font-weight: bold; color: var(--gold); margin-top: 5px; }
+        .btn-forfait.selected .price { color: var(--dark-green); }
+
+        #btnValiderVente {
+            display: none; width: 100%; padding: 18px; background: var(--gold); color: var(--dark-green);
+            border: none; border-radius: 12px; font-weight: bold; font-size: 18px; cursor: pointer; margin-bottom: 20px;
+        }
+
+        .history-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2); }
+        .history-list { max-height: 300px; overflow-y: auto; }
+        .history-item { 
+            background: rgba(255,255,255,0.1); padding: 12px; border-radius: 10px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center; border-left: 5px solid var(--gold);
+        }
+        .history-item.bad { border-left-color: var(--danger); background: rgba(255, 77, 77, 0.1); }
+        
+        .btn-icon { background: none; border: none; font-size: 20px; cursor: pointer; margin-left: 5px; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); align-items: center; justify-content: center; z-index: 101; }
+        .modal-content { background: var(--white); color: #000; padding: 25px; border-radius: 20px; width: 85%; max-width: 350px; text-align: center; }
+        .code-display { font-size: 35px; font-weight: bold; color: var(--forest-green); border: 3px dashed var(--forest-green); padding: 15px; margin: 15px 0; letter-spacing: 2px; }
+        #loading { display: none; color: var(--gold); text-align: center; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="header-caisse">
+    <div style="font-weight: bold;">PALMNET 🌴</div>
+    <div class="solde-box">SOLDE: <span id="soldeCaisse">0</span> F</div>
+</div>
+
+<div class="card">
+    <a href="index.html" class="btn-back">⬅️</a>
+    <h2>🎫 VENTE COMPTOIR</h2>
+    
+    <input type="text" id="clientName" placeholder="NOM DU CLIENT..." autocomplete="off">
+    
+    <div class="grid-forfaits">
+        <div class="btn-forfait" onclick="selectForfait(100, '2 HEURES', this)">
+            <span>2 HEURES</span><span class="price">100 F</span>
+        </div>
+        <div class="btn-forfait" onclick="selectForfait(300, '1 JOUR', this)">
+            <span>1 JOUR</span><span class="price">300 F</span>
+        </div>
+        <div class="btn-forfait" onclick="selectForfait(700, '1 SEMAINE', this)">
+            <span>1 SEMAINE</span><span class="price">700 F</span>
+        </div>
+        <div class="btn-forfait" onclick="selectForfait(1300, '2 SEMAINES', this)">
+            <span>2 SEMAINES</span><span class="price">1300 F</span>
+        </div>
+        <div class="btn-forfait" style="grid-column: span 2;" onclick="selectForfait(2000, '1 MOIS', this)">
+            <span>FORFAIT PRIVILÈGE</span><span class="price">1 MOIS - 2000 F</span>
+        </div>
+    </div>
+
+    <div id="loading">⌛ Recherche d'un code disponible...</div>
+    <button id="btnValiderVente" onclick="confirmerVente()">VALIDER LA VENTE</button>
+
+    <div class="history-section">
+        <div id="displayHistory" class="history-list"></div>
+    </div>
+</div>
+
+<div id="codeModal" class="modal">
+    <div class="modal-content">
+        <h3 id="resForfait" style="margin:0; color:var(--forest-green)"></h3>
+        <p>Client : <b id="resName"></b></p>
+        <div class="code-display" id="resCode">------</div>
+        <!-- BOUTON COPIER AJOUTÉ -->
+        <button onclick="copyToClipboard()" style="width:100%; padding:15px; background:#007bff; color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer; margin-bottom:10px;">COPIER LE CODE</button>
+        <button onclick="shareTicket()" style="width:100%; padding:15px; background:#25D366; color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer; margin-bottom:10px;">PARTAGER WHATSAPP</button>
+        <button onclick="closeModal()" style="width:100%; padding:15px; background:var(--dark-green); color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer;">FERMER</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw-69d4e_1SuWxl_7NQW0jqnbIPm7bKT55xRA7lTeqVnYQ5CAIGVzKJS_HhvrwPSgVsFQ/exec";
+    
+    let salesHistory = JSON.parse(localStorage.getItem('palmnet_sales')) || [];
+    let selectedData = { montant: null, nom: null };
+
+    async function syncInfos() {
+        try {
+            const response = await fetch(`${SCRIPT_URL}?action=getBilanMaster&caisse=GERANT&time=jour`);
+            const data = await response.json();
+            document.getElementById('soldeCaisse').innerText = data.soldeGlobal.toLocaleString();
+        } catch(e) { console.log("Erreur synchro"); }
+    }
+
+    function selectForfait(montant, forfaitNom, element) {
+        document.querySelectorAll('.btn-forfait').forEach(btn => btn.classList.remove('selected'));
+        element.classList.add('selected');
+        selectedData.montant = montant;
+        selectedData.nom = forfaitNom;
+        document.getElementById('btnValiderVente').style.display = 'block';
+        document.getElementById('btnValiderVente').innerText = `VALIDER ${forfaitNom}`;
+    }
+
+    async function confirmerVente() {
+        const name = document.getElementById('clientName').value.trim();
+        if (!name) return alert("Nom du client requis !");
+
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('btnValiderVente').style.display = 'none';
+
+        try {
+            const r = await fetch(`${SCRIPT_URL}?action=vendre&forfait=${selectedData.montant}&client=${encodeURIComponent(name)}`);
+            const d = await r.json();
+            
+            document.getElementById('loading').style.display = 'none';
+            
+            if (d.success) {
+                const newSale = {
+                    id: Date.now(),
+                    client: name,
+                    forfait: selectedData.nom,
+                    code: d.code,
+                    status: 'OK',
+                    date: new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'})
+                };
+                salesHistory.unshift(newSale);
+                saveAndRefresh();
+                
+                document.getElementById('resName').innerText = name;
+                document.getElementById('resForfait').innerText = selectedData.nom;
+                document.getElementById('resCode').innerText = d.code;
+                document.getElementById('codeModal').style.display = 'flex';
+                
+                document.getElementById('clientName').value = ""; 
+                syncInfos();
+            } else {
+                alert("❌ ERREUR : " + (d.msg || "Aucun code disponible pour ce forfait"));
+                document.getElementById('btnValiderVente').style.display = 'block';
+            }
+        } catch(e) {
+            alert("Erreur réseau. Vérifiez votre connexion.");
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('btnValiderVente').style.display = 'block';
+        }
+    }
+
+    // FONCTION POUR COPIER LE CODE
+    function copyToClipboard() {
+        const codeText = document.getElementById('resCode').innerText;
+        navigator.clipboard.writeText(codeText).then(() => {
+            alert("Code copié !");
+        }).catch(err => {
+            console.error('Erreur lors de la copie : ', err);
+        });
+    }
+
+    async function reportIssue(id, code) {
+        if(confirm("Signaler ce ticket comme DÉFAILLANT ? Cela l'enverra au patron.")) {
+            try {
+                await fetch(`${SCRIPT_URL}?action=resolveSAV&code=${code}`);
+                salesHistory = salesHistory.map(s => s.id === id ? {...s, status: 'BAD'} : s);
+                saveAndRefresh();
+                syncInfos();
+            } catch(e) { alert("Erreur signalement"); }
+        }
+    }
+
+    function deleteTicket(id) {
+        if(confirm("Supprimer définitivement ce ticket de l'historique ?")) {
+            salesHistory = salesHistory.filter(s => s.id !== id);
+            saveAndRefresh();
+        }
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('palmnet_sales', JSON.stringify(salesHistory));
+        renderHistory();
+    }
+
+    function renderHistory() {
+    const container = document.getElementById('displayHistory');
+    
+    // FILTRE : Ne garder que les tickets de moins de 24 heures
+    const maintenant = Date.now();
+    const uneJournee = 24 * 60 * 60 * 1000; // 24h en millisecondes
+    
+    salesHistory = salesHistory.filter(item => {
+        // Si l'item n'a pas d'ID (date), on le garde par prudence, sinon on compare
+        return !item.id || (maintenant - item.id) < uneJournee;
+    });
+
+    // Sauvegarder le nettoyage dans le localStorage
+    localStorage.setItem('palmnet_sales', JSON.stringify(salesHistory));
+
+    if (!salesHistory.length) {
+        container.innerHTML = '<p style="text-align:center; opacity:0.5; font-size:12px;">Aucun ticket récent (24h)</p>';
+        return;
+    }
+
+    container.innerHTML = salesHistory.map(item => `
+        <div class="history-item ${item.status === 'BAD' ? 'bad' : ''}">
+            <div>
+                <small style="font-size:10px; opacity:0.6;">${item.date}</small><br>
+                <b>${item.client}</b><br>
+                <code>${item.code}</code> | ${item.forfait}
+            </div>
+            <div style="display:flex;">
+                ${item.status === 'OK' ? 
+                    `<button class="btn-icon" onclick="reportIssue(${item.id}, '${item.code}')" title="Signaler">🚨</button>` : 
+                    `<span style="color:var(--danger); font-weight:bold; font-size:10px; margin-top:5px;">SAV</span>`
+                }
+                <button class="btn-icon" onclick="deleteTicket(${item.id})" title="Supprimer">🗑️</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+    function shareTicket() {
+        const text = `🎫 *TICKET PALMNET*\n👤 *Client:* ${document.getElementById('resName').innerText}\n⏳ *Forfait:* ${document.getElementById('resForfait').innerText}\n🔑 *CODE:* ${document.getElementById('resCode').innerText}`;
+        window.open("https://wa.me/?text=" + encodeURIComponent(text), '_blank');
+    }
+
+    function closeModal() { document.getElementById('codeModal').style.display = 'none'; }
+    
+    renderHistory();
+    syncInfos();
+</script>
+
+</body>
+</html>
